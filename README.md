@@ -4,8 +4,6 @@ OpenRide Core is a standalone indoor cycling app. Ride a real road in 3D,
 build a structured workout and review your effort in the browser. No sign-in
 or subscription is required. Start with demo power or pair a smart trainer.
 
-![Fullscreen ride up Alpe d’Huez with a grade-colored route, power, speed and elevation profile](docs/images/terrain.png)
-
 ## Run locally
 
 Use Node.js 22 and npm. From a terminal, run
