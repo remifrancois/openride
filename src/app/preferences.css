@@ -1,0 +1,159 @@
+/* Persistent controls shared by the ride screen and secondary pages. */
+.appbar { gap: clamp(24px, 4vw, 72px); }
+.appbar-end { gap: 9px; }
+.appearance, .language-control, .trainer-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 750; border: 1px solid var(--line); border-radius: 10px;
+  min-height: 38px; gap: 6px; background: var(--panel); color: inherit;
+}
+.appearance { width: 38px; }
+.language-control { position: relative; padding-inline: 9px; }
+.language-control svg { width: 16px; }
+.language-control svg:last-of-type { width: 13px; color: var(--muted); }
+.language-control select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.language-control:focus-within { outline: 2px solid var(--lime); outline-offset: 2px; }
+.trainer-link { max-width: 240px; padding: 5px 12px; gap: 10px; text-align: left; }
+.trainer-link > svg { width: 20px; height: 20px; }
+.trainer-link > span { min-width: 0; }
+.trainer-link strong { display: block; font-size: 12px; line-height: 1.4; white-space: nowrap; }
+.trainer-link small { margin-top: 1px; font-size: 10.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.trainer-link i { display: inline-block; vertical-align: 1px; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: currentColor; }
+.trainer-link:is([data-connection=connecting],[data-connection=reconnecting],[data-connection=disconnecting]) small { color: var(--climb); }
+.trainer-link[data-connection=connected] :is(svg,small) { color: var(--lime); }
+.trainer-link[data-connection=failed] small { color: var(--heart); }
+:is(.trainer-link,.language-control,.appearance):hover { background: var(--soft); }
+.device-status { margin-bottom: 15px; color: var(--muted); font-weight: 650; }
+.appbar .identity { margin-left: 7px; }
+:lang(fr) .live-actions > button { font-size: 13px; padding-inline: 12px; }
+:lang(fr) .setting small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+:root {
+  --heart: #ff938a; --climb: #ffbb72; --descent: #72d6cf;
+  --primary-fill: #d0fa68; --primary-hover: #dffe99;
+}
+:root[data-theme=light] {
+  color-scheme: light;
+  --bg: #f3f6f5; --panel: #fff; --soft: #edf2ef; --line: #18372924;
+  --muted: #526461; --lime: #34711a; --glass: #ffffffed;
+  --heart: #b82f3c; --climb: #92470b; --descent: #087371;
+  --primary-fill: #b6ec44; --primary-hover: #c6f360;
+}
+.primary { background: var(--primary-fill); }
+.primary:not(:disabled):hover { background: var(--primary-hover); }
+:root[data-theme=light] body { color: #152321; }
+[data-theme=light] :is(.appbar,.ride-dock,.sheet,.sheet-head,.elevation,.option,.live-card,.riding-name) { background: #fff; }
+[data-theme=light] :is(.appbar nav a,.setting > svg:first-child,.option-meta,.option-meta svg,.metric span,.legend,.axis,.highest,.lowest,.profile-header h3 svg,.import-link,.field) { color: var(--muted); }
+[data-theme=light] .appbar nav .active { color: var(--lime); }
+[data-theme=light] :is(.identity,.appbar nav a,.layers button,.tabs button):hover { color: #173a28; }
+[data-theme=light] :is(.avatar,.course-option,.range,.pair-card,.live-strip,.tabs,.results) { background-color: #f1f5f2; }
+[data-theme=light] .range { background: transparent; }
+[data-theme=light] :is(.course-option,.avatar,.outline,.minor,.option,.icon-btn,.save-course,.import-link,.field input,.field select,.map-tools,.layers,.map-tools button + button,.live-card,.riding-name,.sheet) { border-color: var(--line); }
+[data-theme=light] .course-option[aria-pressed=true],
+[data-theme=light] .option[aria-pressed=true] { border-color: #60962a; background: #f0fadf; color: #203916; }
+[data-theme=light] .route-shape { background-color: #dae6dd; color: #246555; }
+[data-theme=light] [aria-pressed=true] .route-shape { background-color: #deefbc; color: #3a6d13; }
+[data-theme=light] .checked { background: #407718; color: white; }
+[data-theme=light] .signal { background: #53891a; }
+[data-theme=light] .stopped { background: #c37021; }
+[data-theme=light] :is(.tabs button,.layers button) { color: #4a605b; }
+[data-theme=light] :is(.tabs,.layers) button[aria-pressed=true] { background: #fff; color: #245311; box-shadow: 0 1px 5px #142b211f; }
+[data-theme=light] .layers { background: #e6ede8ec; }
+[data-theme=light] :is(.outline,.minor,.option,.icon-btn,.import-link,.map-tools button,.setting,.course-option):not(:disabled):hover { background-color: #e9f1eb; border-color: #86a594; }
+[data-theme=light] .map-zone { background: radial-gradient(ellipse at center,#dde8df,#c7d7d1); }
+[data-theme=light] .map-frame::after { background: radial-gradient(ellipse at left top,#f9faf3ef,transparent 58%); }
+[data-theme=light] .course-title { color: #10251c; text-shadow: 0 1px 5px #fffd,0 1px 9px #fff; }
+[data-theme=light] :is(.course-title .kicker,.results .kicker,.result-stats strong) { color: #152e25; }
+[data-theme=light] .course-name button:first-child svg { filter: none; }
+[data-theme=light] .save-course { background: #fffd; border: 1px solid #163b252b; }
+[data-theme=light] :is(.course-stats svg,.kicker svg) { color: #205a19; }
+[data-theme=light] :is(.warning,.map-alert,.map-notice) { background: #fff4de; color: #7a400c; }
+[data-theme=light] .danger { color: var(--heart); }
+[data-theme=light] .profile-plot { background-image: linear-gradient(0deg,#22382120 1px,transparent 1px); }
+[data-theme=light] .profile-plot svg, [data-theme=light] .legend i { filter: saturate(1.34) brightness(.77); }
+[data-theme=light] :is(.progress-line,.progress-line::after,.profile-hover,.sector) { background: #132d24; }
+[data-theme=light] .profile-hover span { background: var(--glass); }
+[data-theme=light] .field :is(select,input) { background: #f4f7f5; color: #163327; }
+[data-theme=light] :is(.device-setup,.sheet,.application main,.diagnostics) [class*="text-white"] { color: #465e58; }
+[data-theme=light] :is(.application main,.diagnostics) .text-white { color: #132620; }
+[data-theme=light] :is(.application main,.diagnostics) [class*="border-white"] { border-color: var(--line); }
+[data-theme=light] :is(.application main,.diagnostics) [class*="bg-white"] { background-color: #fdfefd; }
+[data-theme=light] :is(.application main,.diagnostics) [class*="bg-black"] { background-color: #e5eee9; color: #1c362e; }
+[data-theme=light] :is(.diagnostics,.diagnostics input) { background: #fff; color: #142a21; }
+[data-theme=light] .text-accent { color: var(--lime); }
+[data-theme=light] .text-live { color: var(--descent); }
+[data-theme=light] .text-warn { color: var(--heart); }
+[data-theme=light] .text-amber { color: var(--climb); }
+[data-theme=light] :is(input,textarea)::placeholder { color: #63736e; }
+[data-theme=light] .application main input[type=search] { color: #163327; }
+
+@media (min-width: 1221px) and (max-width: 1510px) {
+  .appbar { gap: 30px; padding-inline: 18px; }
+  .appbar nav { gap: clamp(14px, 1.6vw, 22px); }
+  .appbar-end { gap: 10px; }
+  .appbar .identity > span:nth-child(2) { max-width: 78px; }
+}
+@media (max-width: 1220px) {
+  .appbar { gap: 25px; padding: 0 17px; }
+  .appbar nav { gap: 16px; }
+  .appbar .identity > span:nth-child(2), .appbar .identity > svg { display: none; }
+  .trainer-link { max-width: 208px; }
+  .appbar-end { gap: 7px; }
+  .appbar .identity { margin-left: 1px; }
+}
+@media (max-width: 1120px) {
+  .appbar { gap: 17px; padding: 0 12px; }
+  .brand { font-size: 19px; gap: 6px; }
+  .brand img { width: 29px; }
+  .appbar nav { gap: 12px; }
+  .appbar nav a { gap: 5px; font-size: 12px; }
+  .trainer-link { padding: 4px 8px; gap: 5px; max-width: 190px; }
+  .trainer-link strong { font-size: 11px; }
+  .trainer-link small { font-size: 10px; }
+  .language-control > svg:first-child { display: none; }
+  .language-control, .appearance { min-height: 35px; }
+  .appearance { width: 35px; }
+}
+@media (max-width: 940px) {
+  .appbar nav a { flex-direction: column; font-size: 10px; gap: 2px; justify-content: center; }
+  .appbar nav { flex: 1; justify-content: center; gap: 15px; }
+  .appbar .identity { margin-left: 0; }
+  .brand { font-size: 0; gap: 0; }
+}
+@media (max-width: 760px) {
+  .appbar { flex-wrap: wrap; height: auto; gap: 0; padding: 6px 12px 0; }
+  .brand { font-size: 17px; gap: 5px; }
+  .appbar nav { order: 3; flex: 0 0 100%; justify-content: space-around; height: 39px; gap: 0; margin-top: 4px; }
+  .appbar nav a { flex-direction: row; font-size: 11px; gap: 5px; }
+  .appbar nav a svg { width: 16px; }
+  .appbar-end { margin-left: auto; gap: 6px; }
+  .trainer-link { min-height: 38px; max-width: 194px; }
+}
+@media (max-width: 485px) {
+  .appbar { padding: 6px 8px 0; }
+  .brand { font-size: 0; gap: 0; }
+  .appbar nav { height: 40px; }
+  .appbar nav a { flex-direction: column; gap: 0; font-size: 10px; }
+  .trainer-link { max-width: calc(100vw - 200px); }
+  .trainer-link strong { font-size: 10.5px; }
+  .language-control { padding-inline: 6px; gap: 3px; }
+  .appbar-end { gap: 5px; }
+  :lang(fr) .live-actions button { padding: 0 8px; font-size: 12px; }
+  :lang(fr) .live-actions button:last-child { flex: 1.65; }
+  :lang(fr) .setting > svg { display: none; }
+}
+@media (max-width: 382px) {
+  .trainer-link { max-width: calc(100vw - 177px); }
+  .trainer-link > svg { display: none; }
+  .trainer-link strong { font-size: 10px; }
+  .appbar-end { gap: 3px; }
+  .language-control { font-size: 11px; }
+}
+@media (max-height: 510px) and (min-width: 530px) {
+  .appbar { height: 46px; gap: 8px; padding: 0 8px; flex-wrap: nowrap; }
+  .appbar nav { order: 0; flex: 1; gap: 3px; margin-top: 0; }
+  .appbar nav a { font-size: 9px; flex-direction: column; gap: 0; }
+  .appbar .brand { font-size: 0; gap: 0; }
+  .trainer-link { max-width: 152px; }
+  .trainer-link > svg { display: none; }
+  .trainer-link strong, .trainer-link small { font-size: 9px; }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "openride-core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OpenRide Core — indoor cycling with 2D and 3D terrain, structured workouts, smart-trainer control + real-road simulation in the browser.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json",
+    "lint": "eslint src e2e playwright.config.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium firefox",
+    "test:e2e:report": "playwright show-report"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@tanstack/react-query": "5.101.2",
+    "leaflet": "1.9.4",
+    "lucide-react": "0.468.0",
+    "maplibre-gl": "5.24.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "7.18.8",
+    "zustand": "5.0.14"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.0",
+    "@types/leaflet": "1.9.21",
+    "@types/node": "22.20.8",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@types/w3c-web-usb": "1.0.14",
+    "@types/web-bluetooth": "0.0.20",
+    "@vitejs/plugin-react": "4.7.0",
+    "autoprefixer": "10.5.2",
+    "eslint": "9.39.1",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "fake-indexeddb": "6.2.4",
+    "jsdom": "25.0.1",
+    "postcss": "8.5.35",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
+  }
+}

@@ -1,0 +1,148 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+function editor(page: Page) {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const map = page.getByRole('region', { name: 'Route map' });
+  const list = page.getByRole('list', { name: 'Waypoints' }).getByRole('listitem');
+  const pin = (n: number) => map.getByRole('button', { name: 'Waypoint ' + n, exact: true });
+  async function clickAt(x: number, y: number) {
+    await expect(map).toBeVisible();
+    const box = (await map.boundingBox())!;
+    await map.click({ position: { x: Math.round(box.width * x), y: Math.round(box.height * y) } });
+  }
+  return { button, clickAt, pin, list, map };
+}
+
+test('click, drag, insert, reorder, undo, download and reopen editable pins', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await expect(page).toHaveURL(/\/itinerary$/);
+  const { button, clickAt, pin, list, map } = editor(page);
+  await page.getByLabel('Route name').fill('Canal & River');
+  await button('Direct lines').click();
+  await clickAt(.25, .48);
+  await clickAt(.75, .48);
+  await expect(button('Save route')).toBeEnabled();
+  await expect(pin(2)).toBeVisible();
+  const start = (await pin(1).boundingBox())!, end = (await pin(2).boundingBox())!;
+  const midX = (start.x + end.x + start.width) / 2;
+  await page.mouse.click(midX, (start.y + end.y + start.height) / 2);
+  await expect(list).toHaveCount(3);
+  await expect(pin(3)).toBeVisible();
+  await expect(button('Save route')).toBeEnabled();
+  const initial = (await list.nth(1).textContent())!;
+  const box = (await pin(2).boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - midX)).toBeLessThan(3);
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 25, y - 70, { steps: 8 });
+  await page.mouse.up();
+  await expect(list.nth(1)).not.toHaveText(initial);
+  const moved = (await list.nth(1).textContent())!;
+  await button('Undo').click();
+  await expect(list.nth(1)).toHaveText(initial);
+  await button('Redo').click();
+  await expect(list.nth(1)).toHaveText(moved);
+  await button('Move waypoint 2 up').click();
+  await expect(list.first()).toHaveText(moved.replace(/^2/, '1'));
+  await button('Reverse route').click();
+  await expect(list.last()).toHaveText(moved.replace(/^2/, '3'));
+  await button('Remove waypoint 3').click();
+  await expect(list).toHaveCount(2);
+  await button('Undo').click();
+  await button('Close loop').click();
+  await expect(page.getByLabel('Return to start')).toBeChecked();
+  await expect(map.getByRole('button', { name: /^Waypoint / })).toHaveCount(3);
+  const file = page.waitForEvent('download');
+  await button('Download GPX').click();
+  const download = await file;
+  expect(download.suggestedFilename()).toMatch(/Canal.*River\.gpx/);
+  const stream = await download.createReadStream();
+  let xml = '';
+  for await (const chunk of stream) xml += chunk.toString();
+  expect(xml).toContain('<name>Canal &amp; River</name>');
+  const points = xml.match(/<trkpt [^>]+>/g)!;
+  expect(points.length).toBeGreaterThan(3);
+  expect(points[0]).toEqual(points.at(-1));
+  await button('Save route').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
+  await page.reload();
+  await page.getByLabel('Open a saved route').selectOption({ index: 1 });
+  await expect(page.getByLabel('Route name')).toHaveValue('Canal & River');
+  await expect(list).toHaveCount(3);
+  await expect(page.getByLabel('Return to start')).toBeChecked();
+  await button('Save & ride').click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(button('Choose route, current Canal & River')).toBeVisible();
+  await expect(button('Start ride')).toBeEnabled();
+});
+
+test('preview road alternatives and elevation, avoid an area, add a nearby water stop', async ({ page }) => {
+  const calls: URLSearchParams[] = [];
+  let water: number[] = [];
+  await page.route('https://router.example.test/**', route => {
+    const params = new URL(route.request().url()).searchParams;
+    calls.push(params);
+    const stops = params.get('lonlats')!.split('|').map(p => p.split(',').map(Number));
+    const [a, b] = stops;
+    const index = Number(params.get('alternativeidx'));
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + index * .003];
+    water = mid;
+    const coordinates = [[...a, 25], [...mid, 61 + 10 * index], ...stops.slice(1).map(p => [...p, 41])];
+    return route.fulfill({ json: { features: [{ geometry: { type: 'LineString', coordinates } }] } });
+  });
+  await page.route('https://places.example.test/**', route => {
+    const query = new URL(route.request().url()).searchParams.get('data');
+    expect(query).toContain('drinking_water');
+    return route.fulfill({ json: { elements: [{ id: 501, lon: water[0], lat: water[1], tags: { name: 'Fontaine' } }] } });
+  });
+  await page.goto('/itinerary');
+  const { button, clickAt, list } = editor(page);
+  await page.getByLabel('Routing preference').selectOption('trekking');
+  await clickAt(.37, .52);
+  await clickAt(.63, .52);
+  await expect(page.getByRole('slider', { name: 'Inspect elevation' })).toBeVisible();
+  await button('Avoid an area').click();
+  await clickAt(.50, .33);
+  await page.getByLabel('Radius of area 1').selectOption('500');
+  await expect(button('Save route')).toBeEnabled();
+  expect(calls.at(-1)?.get('profile')).toBe('trekking');
+  expect(calls.at(-1)?.get('nogos')).toMatch(/,500$/);
+  await button('Compare alternatives').click();
+  const variant = page.getByRole('button', { name: /^Route 3 / });
+  await expect(variant).toBeVisible({ timeout: 10000 });
+  expect(calls.slice(-2).map(p => p.get('alternativeidx'))).toEqual(['1', '2']);
+  await variant.click();
+  await expect(variant).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('slider', { name: 'Inspect elevation' }).press('End');
+  await expect(page.getByRole('slider', { name: 'Inspect elevation' })).toHaveAttribute('aria-valuenow', '300');
+  await button('Find nearby').click();
+  await page.getByRole('complementary').getByRole('button', { name: 'Add Fontaine as a waypoint' }).click();
+  await expect(list).toHaveCount(3);
+  await expect(list.nth(1)).toContainText('Fontaine');
+  await expect(button('Save route')).toBeEnabled();
+  expect(calls.at(-1)?.get('lonlats')?.split('|')).toHaveLength(3);
+});
+
+test('French phone layout handles unavailable routing and explicit direct lines', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('https://router.example.test/**', route => route.fulfill({ status: 503 }));
+  await page.goto('/itinerary');
+  const { clickAt, button } = editor(page);
+  await clickAt(.25, .55);
+  await clickAt(.75, .55);
+  await expect(button('Retry')).toBeVisible();
+  await expect(button('Save route')).toBeDisabled();
+  await page.getByLabel('Language').selectOption('fr');
+  await button('Lignes droites').click();
+  await expect(button('Enregistrer')).toBeEnabled();
+  await expect(button('Enregistrer et rouler')).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Créer un parcours' })).toBeVisible();
+  expect(await page.locator('.planner').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await button('Effacer le tracé').click();
+  await expect(button('Enregistrer')).toBeDisabled();
+  await page.getByRole('group', { name: 'Modifier le parcours' }).getByRole('button', { name: 'Annuler' }).click();
+  await expect(button('Enregistrer')).toBeEnabled();
+});

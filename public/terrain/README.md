@@ -1,0 +1,7 @@
+# Offline relief maps
+
+Elevation grids use [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) from Mapzen via AWS Open Data, accessed 20 December 2026. European terrain was produced with Copernicus data and information funded by the European Union, EU-DEM layers. US 3DEP, global GMTED2010 and SRTM data are courtesy of the U.S. Geological Survey. See [terrain source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+Each .bin file is gzip compressed. Five little-endian uint32 values give Web Mercator zoom, width, height, left and top pixel in a 256-pixel tile grid. The remaining array contains signed little-endian 16-bit heights in quarter metres, in row order from north to south. The client computes hillshade and contours locally.
+
+Roads, place names, park and water outlines in the .geo files are [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), obtained via the French Overpass instance. These extracts are distributed under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each is gzip-compressed JSON. The keys are labels (x, y, name, prominence) and paths (feature type to arrays of alternating x and y). Coordinates are in the matching grid's local pixels. Streams and roads are stylised centre lines. These are small, simplified, static extracts for indoor cycling. Use the street layer for more context.

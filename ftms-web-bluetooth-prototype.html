@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototype FTMS — T2/T3 Web Bluetooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#e9ecee; --surface:#fff; --ink:#12303b; --ink-soft:#4a636d;
+    --line:#d3dade; --line-strong:#b9c4c9; --accent:#0f6d8c;
+    --live:#1f7a4d; --live-bg:#e4f3ea; --warn:#b23a48; --amber:#a86400;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Inter",system-ui,sans-serif;background:var(--paper);color:var(--ink);
+    line-height:1.5;padding:clamp(16px,4vw,36px)}
+  .wrap{max-width:920px;margin:0 auto}
+  .eyebrow{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--accent);font-weight:500;margin-bottom:9px}
+  h1{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(24px,4.6vw,38px);
+    line-height:1.03;letter-spacing:-.02em}
+  .lede{margin-top:10px;max-width:64ch;color:var(--ink-soft);font-size:14px}
+
+  .notice{margin:18px 0;background:#fff8ea;border:1px solid #e8d19a;border-left:4px solid var(--amber);
+    padding:13px 15px;font-size:13px;border-radius:2px}
+  .notice b{font-family:"Space Grotesk",sans-serif}
+  .notice code{font-family:"JetBrains Mono",monospace;font-size:12px;background:#f1e6c8;
+    padding:1px 5px;border-radius:2px}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}
+  button{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:500;cursor:pointer;
+    border:1px solid var(--ink);background:var(--ink);color:#fff;padding:10px 16px;border-radius:2px;
+    transition:opacity .12s}
+  button.ghost{background:var(--surface);color:var(--ink)}
+  button:hover{opacity:.85}
+  button:disabled{opacity:.4;cursor:not-allowed}
+
+  .status{display:inline-flex;align-items:center;gap:7px;font-family:"JetBrains Mono",monospace;
+    font-size:12px;padding:8px 13px;border:1px solid var(--line-strong);background:var(--surface);border-radius:2px}
+  .status .dot{width:9px;height:9px;border-radius:50%;background:var(--line-strong)}
+  .status.on .dot{background:var(--live);box-shadow:0 0 0 3px var(--live-bg)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+    background:var(--line-strong);border:1px solid var(--line-strong);margin:18px 0}
+  .metric{background:var(--surface);padding:18px 16px}
+  .metric .lbl{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-soft)}
+  .metric .val{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:38px;
+    line-height:1.05;margin-top:4px;font-variant-numeric:tabular-nums}
+  .metric .unit{font-size:14px;font-weight:500;color:var(--ink-soft);margin-left:3px}
+
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:620px){.controls{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line-strong);padding:16px}
+  .card h3{font-family:"Space Grotesk",sans-serif;font-size:15px;margin-bottom:3px}
+  .card p{font-size:12px;color:var(--ink-soft);margin-bottom:12px}
+  .row{display:flex;gap:8px;align-items:center}
+  input[type=number]{font-family:"JetBrains Mono",monospace;font-size:15px;padding:9px 11px;
+    border:1px solid var(--line-strong);border-radius:2px;width:100px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  .rng-val{font-family:"JetBrains Mono",monospace;font-weight:700;min-width:64px;text-align:right;
+    font-variant-numeric:tabular-nums}
+
+  .caps{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ink-soft);margin:6px 0 0}
+  .log{background:#0f2530;color:#cfe3ea;font-family:"JetBrains Mono",monospace;font-size:11.5px;
+    padding:14px;border-radius:2px;height:190px;overflow-y:auto;white-space:pre-wrap;line-height:1.55;margin-top:8px}
+  .log .tx{color:#8fd4a3}.log .rx{color:#8fc7e0}.log .er{color:#e6a3ac}.log .in{color:#c9b98a}
+  h2.sec{font-family:"Space Grotesk",sans-serif;font-size:17px;margin:22px 0 6px;letter-spacing:-.01em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Prototype dev · Tâches T2 + T3 · FTMS / Web Bluetooth</div>
+  <h1>Banc d'essai trainer FTMS</h1>
+  <p class="lede">Connexion à un home-trainer FTMS, décodage télémétrie en direct, envoi de consignes ERG et SIM. Le code des fonctions <code>parseIndoorBikeData</code> et <code>build*</code> ci-dessous est l'implémentation de référence du codec FTMS (T2).</p>
+
+  <div class="notice">
+    <b>⚠ À exécuter en local, pas dans l'aperçu.</b> Web Bluetooth exige un contexte sécurisé et n'est pas disponible dans l'iframe d'aperçu. Télécharge ce fichier, sers-le sur <code>http://localhost</code> — p.ex. <code>python3 -m http.server 8000</code> puis <code>http://localhost:8000</code> — et ouvre-le dans <b>Chrome ou Edge</b> (desktop, ou Android). iOS/Safari n'est pas supporté.
+  </div>
+
+  <div class="toolbar">
+    <button id="btn-connect">Connecter un trainer</button>
+    <button id="btn-control" class="ghost" disabled>Prendre le contrôle</button>
+    <button id="btn-stop" class="ghost" disabled>Stop</button>
+    <span class="status" id="status"><span class="dot"></span><span id="status-txt">déconnecté</span></span>
+  </div>
+  <div class="caps" id="caps"></div>
+
+  <div class="grid">
+    <div class="metric"><div class="lbl">Puissance</div><div class="val"><span id="m-pow">—</span><span class="unit">W</span></div></div>
+    <div class="metric"><div class="lbl">Cadence</div><div class="val"><span id="m-cad">—</span><span class="unit">rpm</span></div></div>
+    <div class="metric"><div class="lbl">Vitesse trainer</div><div class="val"><span id="m-spd">—</span><span class="unit">km/h</span></div></div>
+  </div>
+
+  <div class="controls">
+    <div class="card">
+      <h3>Mode ERG</h3>
+      <p>Puissance cible imposée (Control Point 0x05).</p>
+      <div class="row">
+        <input type="number" id="erg-in" value="150" min="0" max="2000" step="5">
+        <button id="btn-erg" disabled>Envoyer W</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Mode SIM</h3>
+      <p>Pente simulée (Control Point 0x11). Crr et Cw par défaut.</p>
+      <div class="row">
+        <input type="range" id="sim-in" min="-10" max="20" step="0.5" value="0" disabled>
+        <span class="rng-val" id="sim-val">0.0 %</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="sec">Journal Control Point</h2>
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+/* ============================================================================
+   T2 — CODEC FTMS (implémentation de référence)
+   ========================================================================== */
+const FTMS_SERVICE      = 0x1826;
+const CHR_INDOOR_BIKE   = 0x2ad2; // notify : télémétrie
+const CHR_CONTROL_POINT = 0x2ad9; // write + indicate : contrôle
+const CHR_FEATURE       = 0x2acc; // read : capacités
+
+// ---- Décodage Indoor Bike Data (0x2AD2) ----
+// Trame little-endian. Flags uint16 en tête ; champs conditionnels ensuite.
+// PIÈGE : bit 0 = "More Data" -> la vitesse instantanée est présente quand bit0 == 0.
+function parseIndoorBikeData(dataView) {
+  let o = 0;
+  const flags = dataView.getUint16(o, true); o += 2;
+  const out = {};
+  if ((flags & 0x0001) === 0) { out.speedKmh   = dataView.getUint16(o, true) * 0.01; o += 2; } // bit0==0
+  if (flags & 0x0002)         { /* avg speed */                                       o += 2; }
+  if (flags & 0x0004)         { out.cadenceRpm = dataView.getUint16(o, true) * 0.5;  o += 2; }  // 0.5 rpm
+  if (flags & 0x0008)         { /* avg cadence */                                     o += 2; }
+  if (flags & 0x0010)         { /* total distance uint24 */                           o += 3; }
+  if (flags & 0x0020)         { /* resistance level */                                o += 2; }
+  if (flags & 0x0040)         { out.powerW      = dataView.getInt16(o, true);         o += 2; }  // W (sint16)
+  // bits suivants (avg power, énergie, HR, temps) ignorés pour le proto
+  return out;
+}
+
+// ---- Construction des commandes Control Point (0x2AD9) ----
+function buildRequestControl() { return Uint8Array.of(0x00); }
+function buildStart()          { return Uint8Array.of(0x07); }
+function buildStop()           { return Uint8Array.of(0x08, 0x01); } // 0x01 = stop
+
+function buildSetErg(watts) {
+  const w = Math.max(0, Math.round(watts));
+  return Uint8Array.of(0x05, w & 0xff, (w >> 8) & 0xff); // sint16 LE
+}
+
+function buildSetSim(gradePercent, crr = 0.004, cw = 0.51, windMps = 0) {
+  const buf = new ArrayBuffer(7);
+  const dv = new DataView(buf);
+  dv.setUint8(0, 0x11);
+  dv.setInt16(1, Math.round(windMps * 1000), true);     // 0.001 m/s
+  dv.setInt16(3, Math.round(gradePercent * 100), true); // 0.01 %
+  dv.setUint8(5, Math.round(crr / 0.0001));             // 0.0001
+  dv.setUint8(6, Math.round(cw  / 0.01));               // 0.01 kg/m
+  return new Uint8Array(buf);
+}
+
+function parseFeature(dataView) {
+  // 2 champs uint32 : Fitness Machine Features + Target Setting Features
+  const f = dataView.getUint32(0, true);
+  const t = dataView.getUint32(4, true);
+  return {
+    cadence:    !!(f & 0x00000002),
+    power:      !!(f & 0x00004000),
+    ergTarget:  !!(t & 0x00000008),  // Power Target Setting
+    simTarget:  !!(t & 0x00002000),  // Indoor Bike Simulation Parameters
+  };
+}
+
+/* ============================================================================
+   T3 — ADAPTATEUR BLE (Web Bluetooth)
+   ========================================================================== */
+let device, server, controlChar;
+const $ = id => document.getElementById(id);
+
+function log(msg, cls='') {
+  const el = $('log');
+  const t = new Date().toISOString().substr(11, 8);
+  el.innerHTML += `<span class="${cls}">[${t}] ${msg}</span>\n`;
+  el.scrollTop = el.scrollHeight;
+}
+const hex = u8 => Array.from(u8).map(b => b.toString(16).padStart(2,'0')).join(' ');
+
+function setStatus(txt, on=false) {
+  $('status-txt').textContent = txt;
+  $('status').classList.toggle('on', on);
+}
+
+async function connect() {
+  if (!navigator.bluetooth) { log('Web Bluetooth indisponible (mauvais navigateur ou contexte non sécurisé).', 'er'); return; }
+  try {
+    log('Recherche d\'un trainer FTMS…', 'in');
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [FTMS_SERVICE] }],
+      optionalServices: [0x180d, 0x1818],
+    });
+    device.addEventListener('gattserverdisconnected', onDisconnect);
+    setStatus('connexion…');
+    server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(FTMS_SERVICE);
+
+    // Capacités
+    try {
+      const fv = await (await svc.getCharacteristic(CHR_FEATURE)).readValue();
+      const caps = parseFeature(fv);
+      $('caps').textContent = `capacités : ${caps.power?'power ':''}${caps.cadence?'cadence ':''}${caps.ergTarget?'ERG ':''}${caps.simTarget?'SIM':''}`;
+      log('Feature : ' + JSON.stringify(caps), 'rx');
+    } catch(e) { log('Feature (0x2ACC) non lisible : ' + e.message, 'in'); }
+
+    // Télémétrie
+    const bike = await svc.getCharacteristic(CHR_INDOOR_BIKE);
+    await bike.startNotifications();
+    bike.addEventListener('characteristicvaluechanged', e => {
+      const d = parseIndoorBikeData(e.target.value);
+      if (d.powerW   !== undefined) $('m-pow').textContent = d.powerW;
+      if (d.cadenceRpm !== undefined) $('m-cad').textContent = d.cadenceRpm.toFixed(0);
+      if (d.speedKmh !== undefined) $('m-spd').textContent = d.speedKmh.toFixed(1);
+    });
+
+    // Control Point + indications
+    controlChar = await svc.getCharacteristic(CHR_CONTROL_POINT);
+    await controlChar.startNotifications();
+    controlChar.addEventListener('characteristicvaluechanged', e => {
+      const v = new Uint8Array(e.target.value.buffer);
+      // Response : [0x80, requestOp, resultCode] ; result 0x01 = succès
+      const ok = v[0] === 0x80 && v[2] === 0x01;
+      log(`RX ${hex(v)}${v[0]===0x80 ? (ok?'  ✓ succès':'  ✗ échec') : ''}`, ok ? 'rx' : 'er');
+    });
+
+    setStatus(`connecté · ${device.name || 'trainer'}`, true);
+    log('Connecté à ' + (device.name || 'trainer FTMS'), 'rx');
+    $('btn-control').disabled = false;
+    $('btn-connect').disabled = true;
+  } catch (e) { log('Connexion échouée : ' + e.message, 'er'); setStatus('déconnecté'); }
+}
+
+async function write(u8, label) {
+  if (!controlChar) return;
+  try {
+    log(`TX ${hex(u8)}  (${label})`, 'tx');
+    await controlChar.writeValueWithResponse(u8);
+  } catch (e) { log('Écriture échouée : ' + e.message, 'er'); }
+}
+
+async function takeControl() {
+  await write(buildRequestControl(), 'request control');
+  await write(buildStart(), 'start');
+  ['btn-erg','btn-stop'].forEach(id => $(id).disabled = false);
+  $('sim-in').disabled = false;
+  $('btn-control').disabled = true;
+}
+
+function onDisconnect() {
+  setStatus('déconnecté');
+  log('Trainer déconnecté.', 'er');
+  controlChar = null;
+  $('btn-connect').disabled = false;
+  ['btn-control','btn-erg','btn-stop'].forEach(id => $(id).disabled = true);
+  $('sim-in').disabled = true;
+}
+
+// Débounce des consignes SIM (throttle ~1 Hz, cf. spec ride §7)
+let simTimer = null;
+function scheduleSim(grade) {
+  $('sim-val').textContent = grade.toFixed(1) + ' %';
+  clearTimeout(simTimer);
+  simTimer = setTimeout(() => write(buildSetSim(grade), `sim grade ${grade}%`), 250);
+}
+
+$('btn-connect').onclick = connect;
+$('btn-control').onclick = takeControl;
+$('btn-stop').onclick    = () => write(buildStop(), 'stop');
+$('btn-erg').onclick     = () => write(buildSetErg(Number($('erg-in').value)), `erg ${$('erg-in').value}W`);
+$('sim-in').oninput      = e => scheduleSim(Number(e.target.value));
+</script>
+</body>
+</html>

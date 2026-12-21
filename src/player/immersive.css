@@ -1,0 +1,92 @@
+.ride-layout.immersive {
+  position: fixed; inset: 0; width: 100%; height: 100dvh; z-index: 20;
+  grid-template: minmax(0,1fr) / minmax(0,1fr); background: var(--bg);
+}
+.immersive .explorer { display: none; }
+.exit-ride { position: absolute; right: 12px; top: 12px; }
+.layers .fullscreen-btn { padding-inline: 9px; color: inherit; }
+.layers .fullscreen-btn:hover, .camera-tools [aria-pressed=true] { color: var(--lime); background: var(--soft); }
+.map-zone .course-title { max-width: calc(100% - 360px); }
+.immersive.live .ride-stage {
+  --edge: clamp(10px,1.3vw,24px); --profile: clamp(100px,14vh,165px);
+  --dock: 68px; --under: calc(var(--dock) + var(--profile) + var(--edge));
+  --below: calc(var(--edge) + 99px);
+  position: relative; justify-content: flex-end;
+}
+.immersive.live .map-zone { position: absolute; inset: 0; }
+.immersive.live .hud {
+  background: none; border: 0; position: absolute; top: var(--edge); inset-inline: var(--edge);
+  z-index: 1; pointer-events: none;
+}
+.flight { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; }
+.flight > div, .immersive.live :is(.elevation,.live-dock,.live-strip) {
+  background: var(--glass); border: 1px solid #ffffff20; border-radius: 12px;
+  box-shadow: 0 3px 13px #0002; backdrop-filter: blur(12px);
+}
+.flight > div { display: flex; padding: 11px 1px; align-items: start; justify-self: start; }
+.flight > div:last-child { justify-self: end; }
+.flight .metric { padding-inline: clamp(10px,1.45vw,32px); }
+.flight .metric > span { text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
+.flight .metric strong { font-size: clamp(26px,2.4vw,36px); line-height: 1.12; }
+.flight .flight-power { padding: 9px; }
+.flight-power .metric strong { font-size: clamp(45px,5vw,81px); line-height: 1; }
+.flight-power .metric div span { font-size: 18px; }
+.immersive.live .live-strip { width: fit-content; max-width: 46%; margin: 6px auto; font-size: 12px; }
+.immersive.live :is(.layers,.race-info) { top: var(--below); }
+.immersive.live .layers { right: var(--edge); }
+.immersive.live .race-info { left: var(--edge); max-width: 23%; max-height: calc(100% - var(--under) - var(--below)); }
+.immersive.live .map-tools { right: var(--edge); bottom: calc(var(--under) + 30px); }
+.immersive.live :is(.credit,.maplibregl-ctrl-bottom-right) { bottom: var(--under); }
+.immersive.live .map-alert { bottom: calc(var(--under) + 8px); }
+.immersive.live .map-notice { bottom: calc(var(--under) + 54px); }
+.immersive.live .elevation { height: var(--profile); margin: 0 var(--edge) 8px; padding: 10px 20px 26px; }
+.immersive.live .profile-header { margin-bottom: 5px; }
+.immersive.live .live-dock {
+  margin: 0 var(--edge) 8px; min-height: var(--dock); padding-block: 7px; justify-content: space-between;
+}
+@media (max-width: 1200px) {
+  .map-zone .layers button { font-size: 0; gap: 0; padding: 0 9px; }
+  .map-zone .course-title { max-width: calc(100% - 218px); }
+  .flight .metric { padding-inline: 9px; }
+  .flight .metric > span { letter-spacing: .02em; }
+}
+@media (max-width: 880px), (max-height: 590px) {
+  .flight { grid-template-columns: 1fr 1fr; gap: 4px; }
+  .flight > div { justify-self: stretch !important; justify-content: space-evenly; padding: 6px 0; }
+  .flight .flight-power { grid-column: span 2; grid-row: 2; justify-self: center !important; padding: 4px 8px; }
+  .flight .metric { padding-inline: 4px; }
+  .flight .metric strong { font-size: 22px; }
+  .flight .metric > span, .flight .metric div span { font-size: 9px; }
+  .flight .metric small { display: none; }
+  .flight-power .metric, .flight-power .metric small { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .flight-power .metric strong { font-size: 30px; }
+  .immersive.live .ride-stage { --below: 119px; --profile: 92px; --dock: 112px; }
+  .immersive.live .live-strip { max-width: 98%; }
+  .immersive.live .ride-stage:has(.live-strip:not(:empty)) { --below: 161px; }
+  .immersive.live .race-info { max-width: calc(100% - 197px); }
+  .immersive.live .live-dock { min-height: 58px; }
+}
+@media (max-width: 600px) {
+  .map-zone .course-title { max-width: calc(100% - 30px); top: 67px; }
+  .map-zone .layers { top: 12px; }
+  .map-zone:not(:has(.course-title)) .layers button { padding-inline: 8px; }
+  .map-zone .camera-tools { display: flex; right: 10px; padding: 0; }
+  .camera-tools button + button { border-left: 1px solid var(--line); border-top: 0; }
+  .flight .metric > span { font-size: 8px; text-align: center; white-space: nowrap; letter-spacing: -.03em; }
+  .flight .metric strong { font-size: 20px; }
+  .flight .metric div span { display: none; }
+  .flight .flight-power .metric div span { display: inline; }
+  .immersive.live .ride-stage { --edge: 5px; --dock: 130px; }
+  .immersive.live .live-dock { padding-inline: 7px; }
+}
+@media (max-height: 590px) {
+  .immersive.live .ride-stage { --profile: 50px; --dock: 58px; --below: 65px; --edge: 4px; }
+  .immersive.live .ride-stage:has(.live-strip:not(:empty)) { --below: 65px; }
+  .immersive.live .elevation { padding: 6px 16px; }
+  .immersive.live .live-strip { max-width: 52%; }
+  .immersive.live .map-tools { display: flex; }
+  .immersive.live .race-info { max-width: 22%; }
+  .immersive.live .live-dock { padding-block: 3px; }
+  .immersive.live .credit { font-size: 8px; }
+  .flight .flight-power { padding-block: 0; }
+}
